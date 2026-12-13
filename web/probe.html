@@ -1,0 +1,28 @@
+<!doctype html>
+<meta name="viewport" content="width=device-width">
+<title>probe</title>
+<button id="a" style="font-size:16px;padding:10px;display:block;margin:6px 0">A: open only</button>
+<button id="b" style="font-size:16px;padding:10px;display:block;margin:6px 0">B: open, then stop()</button>
+<button id="c" style="font-size:16px;padding:10px;display:block;margin:6px 0">C: open, digest, location.assign</button>
+<button id="d" style="font-size:16px;padding:10px;display:block;margin:6px 0">D: open, stop(), digest, location.assign</button>
+<pre id="out" style="white-space:pre-wrap"></pre>
+<script>
+  const out = document.getElementById('out');
+  const say = (line) => { out.textContent += line + '\n'; console.log(line); };
+  const open = () => {
+    const opened = window.open('', 'aiconnect-sign-in', 'popup,width=520,height=720');
+    say('open returned ' + (opened === null ? 'null' : opened === window ? 'own window' : 'another window'));
+    return opened;
+  };
+  const digest = () => crypto.subtle.digest('SHA-256', new TextEncoder().encode('verifier'));
+  const alive = () => setTimeout(() => say('1 s later still on ' + location.pathname), 1000);
+  const landed = (via) => location.origin + '/landed.html?via=' + via;
+  document.getElementById('a').onclick = () => { open(); alive(); };
+  document.getElementById('b').onclick = () => { if (open() === window) { window.stop(); say('stop() called'); } alive(); };
+  document.getElementById('c').onclick = async () => { open(); await digest(); say('digest done, assigning'); location.assign(landed('c')); };
+  document.getElementById('d').onclick = async () => {
+    if (open() === window) { window.stop(); }
+    await digest(); say('digest done, assigning'); location.assign(landed('d'));
+  };
+  say('secure context: ' + window.isSecureContext);
+</script>
